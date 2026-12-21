@@ -457,7 +457,8 @@ local function IsReagentBagItem(item)
 	-- в списке классов аукциона 6-й — хозяйственные товары, 10-й — самоцветы
 	if not reagentItemTypes then
 		local classes = {GetAuctionItemClasses()}
-		reagentItemTypes = {}
+		-- класса «Реагенты» (5) в списке аукциона нет: его название клиента
+		reagentItemTypes = {["Реагенты"] = true, ["Reagent"] = true}
 		if classes[6] then reagentItemTypes[classes[6]] = true end
 		if classes[10] then reagentItemTypes[classes[10]] = true end
 	end
