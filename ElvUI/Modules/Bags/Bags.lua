@@ -68,6 +68,17 @@ local NUM_BAG_FRAMES = NUM_BAG_FRAMES
 local NUM_CONTAINER_FRAMES = NUM_CONTAINER_FRAMES
 local SEARCH = SEARCH
 
+-- Сумка для реагентов (контейнер 12, ячейка инвентаря 150): только если клиент её знает
+local REAGENT_BAG = IsReagentBagSupported and IsReagentBagSupported() and REAGENTBAG_CONTAINER
+local REAGENTBAG_INVENTORY_SLOT = REAGENTBAG_INVENTORY_SLOT
+local REAGENTBAG_SLOT_TEXTURE = "Interface\\ContainerFrame\\UI-PaperDoll-Slot-ReagentBag"
+local REAGENT_BAG_TYPE = "reagent" -- ключ B.ProfessionColors: своего BagFamily у сумки нет
+
+local PLAYER_BAG_IDS = {0, 1, 2, 3, 4}
+if REAGENT_BAG then
+	tinsert(PLAYER_BAG_IDS, REAGENT_BAG)
+end
+
 local SEARCH_STRING = ""
 
 function B:GetContainerFrame(arg)
@@ -572,6 +583,45 @@ function B:Layout(isBank)
 							GameTooltip:Show()
 						end)
 						f.ContainerHolder[i]:SetScript("OnLeave", GameTooltip_Hide)
+					elseif bagID == REAGENT_BAG then
+						-- BagSlotButtonTemplate берёт ячейку из имени (GetInventorySlotInfo), а ячейки
+						-- сумки для реагентов там нет: те же обработчики, что у CharacterReagentBag0Slot
+						local holder = CreateFrame("CheckButton", "ElvUIMainBagReagentSlot", f.ContainerHolder, "ItemButtonTemplate")
+						f.ContainerHolder[i] = holder
+
+						holder:SetID(REAGENTBAG_INVENTORY_SLOT)
+						holder.bagID = REAGENT_BAG
+						holder.isBag = 1
+						holder.backgroundTextureName = REAGENTBAG_SLOT_TEXTURE
+						holder.UpdateTooltip = BagSlotButton_OnEnter
+						_G[holder:GetName().."IconTexture"]:SetTexture(REAGENTBAG_SLOT_TEXTURE)
+						holder:RegisterForDrag("LeftButton")
+						holder:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+						holder:RegisterEvent("BAG_UPDATE")
+
+						holder:SetScript("OnEvent", function(button, event, ...)
+							if event == "BAG_UPDATE" then
+								PaperDollItemSlotButton_Update(button)
+							else
+								PaperDollItemSlotButton_OnEvent(button, event, ...)
+							end
+						end)
+						holder:SetScript("OnShow", PaperDollItemSlotButton_OnShow)
+						holder:SetScript("OnHide", PaperDollItemSlotButton_OnHide)
+						holder:SetScript("OnClick", function(button)
+							PutItemInBag(button:GetID())
+						end)
+						holder:SetScript("OnReceiveDrag", function(button)
+							PutItemInBag(button:GetID())
+						end)
+						holder:SetScript("OnDragStart", function(button)
+							PickupBagFromSlot(button:GetID())
+						end)
+						holder:SetScript("OnEnter", BagSlotButton_OnEnter)
+						holder:SetScript("OnLeave", function()
+							GameTooltip:Hide()
+							ResetCursor()
+						end)
 					else
 						f.ContainerHolder[i] = CreateFrame("CheckButton", "ElvUIMainBag"..(bagID - 1).."Slot", f.ContainerHolder, "BagSlotButtonTemplate")
 						f.ContainerHolder[i]:SetScript("OnClick", function(holder)
@@ -632,7 +682,7 @@ function B:Layout(isBank)
 			end
 
 			f.Bags[bagID].numSlots = numSlots
-			f.Bags[bagID].type = select(2, GetContainerNumFreeSlots(bagID))
+			f.Bags[bagID].type = (bagID == REAGENT_BAG) and REAGENT_BAG_TYPE or select(2, GetContainerNumFreeSlots(bagID))
 
 			--Hide unused slots
 			for y = 1, MAX_CONTAINER_ITEMS do
@@ -1048,7 +1098,7 @@ function B:GetGraysInfo()
 	local itemList = self.SellFrame.Info.itemList
 	local value = 0
 
-	for bag = 0, 4 do
+	for _, bag in ipairs(PLAYER_BAG_IDS) do
 		for slot = 1, GetContainerNumSlots(bag) do
 			local itemID = GetContainerItemID(bag, slot)
 
@@ -1126,6 +1176,9 @@ function B:ContructContainerFrame(name, isBank)
 	f.bottomOffset = isBank and 8 or 28
 	f.topOffset = 50
 	f.BagIDs = isBank and {-1, 5, 6, 7, 8, 9, 10, 11} or {0, 1, 2, 3, 4}
+	if REAGENT_BAG and not isBank then
+		tinsert(f.BagIDs, REAGENT_BAG)
+	end
 	f.Bags = {}
 
 	local mover = (isBank and ElvUIBankMover) or ElvUIBagMover
@@ -1432,6 +1485,9 @@ function B:ContructContainerFrame(name, isBank)
 			CloseBackpack()
 			for i = 1, NUM_BAG_FRAMES do
 				CloseBag(i)
+			end
+			if REAGENT_BAG then
+				CloseBag(REAGENT_BAG)
 			end
 
 			if ElvUIBags and ElvUIBags.buttons then
@@ -1761,6 +1817,7 @@ B.BagIndice = {
 	engineering = 0x0080,
 	gems = 0x0200,
 	mining = 0x0400,
+	reagent = REAGENT_BAG_TYPE,
 }
 
 B.QuestKeys = {
@@ -1813,6 +1870,7 @@ function B:Initialize()
 		[0x0080] = {B.db.colors.profession.engineering.r, B.db.colors.profession.engineering.g, B.db.colors.profession.engineering.b},
 		[0x0200] = {B.db.colors.profession.gems.r, B.db.colors.profession.gems.g, B.db.colors.profession.gems.b},
 		[0x0400] = {B.db.colors.profession.mining.r, B.db.colors.profession.mining.g, B.db.colors.profession.mining.b},
+		[REAGENT_BAG_TYPE] = {B.db.colors.profession.reagent.r, B.db.colors.profession.reagent.g, B.db.colors.profession.reagent.b},
 	}
 
 	B.QuestColors = {

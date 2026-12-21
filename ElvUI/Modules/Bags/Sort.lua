@@ -24,6 +24,7 @@ local GetGuildBankTabInfo = GetGuildBankTabInfo
 local GetInventoryItemLink = GetInventoryItemLink
 local GetItemFamily = GetItemFamily
 local GetItemInfo = GetItemInfo
+local GetItemInfoInstant = GetItemInfoInstant
 local GetTime = GetTime
 local InCombatLockdown = InCombatLockdown
 local PickupContainerItem = PickupContainerItem
@@ -41,9 +42,19 @@ for i = NUM_BAG_SLOTS + 1, NUM_BAG_SLOTS + NUM_BANKBAGSLOTS do
 	tinsert(bankBags, i)
 end
 
+-- Сумка для реагентов (контейнер 12): только если клиент её знает
+local REAGENT_BAG = IsReagentBagSupported and IsReagentBagSupported() and REAGENTBAG_CONTAINER
+local REAGENT_BAG_TYPE = "Reagent" -- ключ bagCache: своего BagFamily у сумки нет
+-- Кладутся в неё только самоцветы (3), реагенты (5) и хозяйственные товары (7)
+local REAGENT_ITEM_CLASSES = {[3] = true, [5] = true, [7] = true}
+local reagentItemTypes
+
 local playerBags = {}
 for i = 0, NUM_BAG_SLOTS do
 	tinsert(playerBags, i)
+end
+if REAGENT_BAG then
+	tinsert(playerBags, REAGENT_BAG)
 end
 
 local allBags = {}
@@ -426,16 +437,43 @@ function B:IsSpecialtyBag(bagID)
 	local bag = GetInventoryItemLink("player", inventorySlot)
 	if not bag then return false end
 
+	if bagID == REAGENT_BAG then return REAGENT_BAG_TYPE end
+
 	local family = GetItemFamily(bag)
 	if family == 0 or family == nil then return false end
 
 	return family
 end
 
+local function IsReagentBagItem(item)
+	if not item then return false end
+
+	local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(item))
+	if classID then
+		return REAGENT_ITEM_CLASSES[classID] or false
+	end
+
+	-- Без GetItemInfoInstant (32-битный клиент) класс узнаём по названию из GetItemInfo:
+	-- в списке классов аукциона 6-й — хозяйственные товары, 10-й — самоцветы
+	if not reagentItemTypes then
+		local classes = {GetAuctionItemClasses()}
+		reagentItemTypes = {}
+		if classes[6] then reagentItemTypes[classes[6]] = true end
+		if classes[10] then reagentItemTypes[classes[10]] = true end
+	end
+
+	local itemType = select(6, GetItemInfo(item))
+	return itemType and reagentItemTypes[itemType] or false
+end
+
 function B:CanItemGoInBag(bag, slot, targetBag)
 	if IsGuildBankBag(targetBag) then return true end
 
 	local item = bagIDs[B:Encode_BagSlot(bag, slot)]
+	if targetBag == REAGENT_BAG then
+		return IsReagentBagItem(item)
+	end
+
 	local itemFamily = GetItemFamily(item)
 	if itemFamily and itemFamily > 0 then
 		local equipSlot = select(9, GetItemInfo(item))

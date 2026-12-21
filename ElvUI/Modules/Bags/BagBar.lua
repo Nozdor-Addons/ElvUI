@@ -106,8 +106,9 @@ function B:SizeAndPositionBagBar()
 		end
 	end
 
-	local btnSize = bagBarSize * (NUM_BAG_FRAMES + 2)
-	local btnSpace = btnSpacing * (NUM_BAG_FRAMES + 1)
+	local numButtons = #ElvUIBags.buttons
+	local btnSize = bagBarSize * numButtons
+	local btnSpace = btnSpacing * (numButtons - 1)
 	local bdpDoubled = bdpSpacing * 2
 
 	if growthDirection == 'HORIZONTAL' then
@@ -154,6 +155,19 @@ function B:LoadBagBar()
 
 		self:SkinBag(b)
 		tinsert(ElvUIBags.buttons, b)
+	end
+
+	-- Сумка для реагентов (контейнер 12): стоковая кнопка, если клиент её знает
+	local reagentBag = IsReagentBagSupported and IsReagentBagSupported() and _G.CharacterReagentBag0Slot
+	if reagentBag then
+		reagentBag:SetParent(ElvUIBags)
+		reagentBag.SetParent = E.noop
+		reagentBag:HookScript("OnEnter", OnEnter)
+		reagentBag:HookScript("OnLeave", OnLeave)
+		reagentBag:Show()
+
+		self:SkinBag(reagentBag)
+		tinsert(ElvUIBags.buttons, reagentBag)
 	end
 
 	local ElvUIKeyRing = CreateFrame("CheckButton", "ElvUIKeyRingButton", UIParent, "ItemButtonTemplate")

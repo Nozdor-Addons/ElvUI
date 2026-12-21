@@ -207,7 +207,8 @@ P.bags = {
 			enchanting = {r = 0.76, g = 0.02, b = 0.8},
 			engineering = {r = 0.91, g = 0.46, b = 0.18},
 			gems = {r = 0.03, g = 0.71, b = 0.81},
-			mining = {r = 0.54, g = 0.40, b = 0.04}
+			mining = {r = 0.54, g = 0.40, b = 0.04},
+			reagent = {r = 0.18, g = 0.75, b = 0.50}
 		},
 		items = {
 			questStarter = {r = 1, g = 1, b = 0},
@@ -234,7 +235,8 @@ P.bags = {
 		bag8 = false,
 		bag9 = false,
 		bag10 = false,
-		bag11 = false
+		bag11 = false,
+		bag12 = false
 	},
 	cooldown = {
 		override = false,
