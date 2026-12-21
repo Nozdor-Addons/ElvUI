@@ -2,6 +2,7 @@ local E, L, V, P, G = unpack(select(2, ...)) --Import: Engine, Locales, PrivateD
 local DT = E:GetModule("DataTexts")
 
 --Lua functions
+local ipairs = ipairs
 local format, join = string.format, string.join
 --WoW API / Variables
 local ContainerIDToInventoryID = ContainerIDToInventoryID
@@ -16,13 +17,22 @@ local CURRENCY = CURRENCY
 local MAX_WATCHED_TOKENS = MAX_WATCHED_TOKENS
 local NUM_BAG_SLOTS = NUM_BAG_SLOTS
 
+-- Сумки персонажа: рюкзак, 4 сумки и сумка для реагентов (контейнер 12), если клиент её знает
+local BAG_IDS = {}
+for i = 0, NUM_BAG_SLOTS do
+	BAG_IDS[#BAG_IDS + 1] = i
+end
+if IsReagentBagSupported and IsReagentBagSupported() then
+	BAG_IDS[#BAG_IDS + 1] = REAGENTBAG_CONTAINER
+end
+
 local currencyString = "|T%s:14:14:0:0:64:64:4:60:4:60|t %s"
 local displayString = ""
 local lastPanel
 
 local function OnEvent(self)
 	local free, total = 0, 0
-	for i = 0, NUM_BAG_SLOTS do
+	for _, i in ipairs(BAG_IDS) do
 		free, total = free + GetContainerNumFreeSlots(i), total + GetContainerNumSlots(i)
 	end
 	self.text:SetFormattedText(displayString, total - free, total)
@@ -41,7 +51,7 @@ local function OnEnter(self)
 	local _, name, quality, link
 	local free, total, used
 
-	for i = 0, NUM_BAG_SLOTS do
+	for _, i in ipairs(BAG_IDS) do
 		free, total = GetContainerNumFreeSlots(i), GetContainerNumSlots(i)
 		used = total - free
 
