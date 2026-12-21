@@ -556,7 +556,11 @@ do
 			"HK_LFDSidebarRatedBtn", "HK_LFDSidebarTrainingBtn", "HK_LFDSidebarPvpBtn",
 			"HK_LFDSidebarSpectateBtn", "HK_LFDSidebarBracket1v1Btn",
 			"HK_LFDSidebarBracket2v2Btn", "HK_LFDSidebarBracket3v3Btn",
-			"HK_LFDSidebarBracketRbgBtn",
+			"HK_LFDSidebarBracketRbgBtn", "HK_LFDSidebarMinigamesBtn",
+			"HK_LFDSidebarBracketMinigamesBtn", "HK_LFDSidebarBracketMgClassicBtn",
+			"HK_LFDSidebarBracketMgChaosBtn", "HK_LFDSidebarBracketMgDefenseSoloBtn",
+			"HK_LFDSidebarBracketMgDefenseDuoBtn", "HK_LFDSidebarBracketMgDefensePartyBtn",
+			"HK_LFDSidebarBracketMgDummyBtn", "HK_LFDSidebarBracketMgDummyMultiBtn",
 		}
 		-- Selected sidebar tab = accent border (server sets btn._hkActive in
 		-- setSidebarTabState). Hover = a translucent accent fill on the HIGHLIGHT layer
