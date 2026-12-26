@@ -3,9 +3,11 @@ local S = E:GetModule("Skins")
 
 --Lua functions
 local _G = _G
+local ipairs = ipairs
 local type = type
 local unpack = unpack
 --WoW API / Variables
+local CreateFrame = CreateFrame
 
 S:AddCallback("Skin_Misc", function()
 	if not E.private.skins.blizzard.enable or not E.private.skins.blizzard.misc then return end
@@ -13,208 +15,90 @@ S:AddCallback("Skin_Misc", function()
 	-- ESC/Menu Buttons
 	GameMenuFrame:StripTextures()
 	GameMenuFrame:CreateBackdrop("Transparent")
-
-	local bd = GameMenuFrame.backdrop
-	bd:ClearAllPoints()
-	bd:SetPoint("TOPLEFT",  GameMenuFrame, "TOPLEFT", 0, 0)
-	bd:SetPoint("BOTTOMRIGHT", GameMenuFrame, "BOTTOMRIGHT", 0, -45)
+	GameMenuFrame.backdrop:SetAllPoints()
 
 	GameMenuFrameHeader:Point("TOP", 0, 7)
 
+	-- Сверху вниз; true - над кнопкой зазор группы
+	local MENU_TOP, MENU_BOTTOM, MENU_GAP, MENU_GROUP_GAP = 28, 16, 1, 16
+	local MENU_BUTTONS = {
+		{"GameMenuButtonHelp"},
+		{"GameMenuButtonFeedback"},
+		{"GameMenuButtonOptions", true},
+		{"GameMenuButtonSoundOptions"},
+		{"GameMenuButtonUIOptions"},
+		{"GameMenuButtonMacOptions"},
+		{"GameMenuButtonKeybindings"},
+		{"GameMenuButtonMacros"},
+		{"GameMenuButtonRatings"},
+		{"ElvUI_AddonListButton"},
+		{"GameMenuButtonMoveAnything"},
+		{"ElvUI_MenuButton"},
+		{"GameMenuButtonLogout", true},
+		{"GameMenuButtonQuit"},
+		{"GameMenuButtonContinue"},
+	}
 	local handledButtons = {}
-	local hookedButtons = {}
 
-	local function GetFeedbackButton()
-		return _G.GameMenuButtonFeedback or _G.GameMenuButtonFeedbeck
+	-- Штатную кнопку модификаций заменяет ElvUI_AddonListButton
+	local addonsButton = _G.GameMenuButtonAddons or _G.GameMenuButtonAddOns
+	if addonsButton then
+		addonsButton:SetScript("OnShow", nil)
+		addonsButton:SetScript("OnClick", nil)
+		addonsButton:ClearAllPoints()
+		addonsButton:SetAlpha(0)
+		addonsButton:EnableMouse(false)
+		addonsButton:Hide()
+		addonsButton.Show = addonsButton.Hide
 	end
-
-	local function GetAddonsButton()
-		return _G.GameMenuButtonAddons or _G.GameMenuButtonAddOns
-	end
-
-	local function SkinGameMenuButton(button)
-		if button and not handledButtons[button] then
-			S:HandleButton(button)
-			handledButtons[button] = true
-		end
-	end
-
-	local function HideAddonsButton()
-		local addonsButton = GetAddonsButton()
-
-		if addonsButton then
-			addonsButton:SetScript("OnShow", nil)
-			addonsButton:ClearAllPoints()
-			addonsButton:Hide()
-			addonsButton:SetAlpha(0)
-			addonsButton:EnableMouse(false)
-
-			addonsButton.Show = addonsButton.Hide
-		end
-	end
-
-	local UpdateGameMenuLayout
-
-	local function ScheduleGameMenuLayout()
-		UpdateGameMenuLayout()
-
-		if C_Timer and C_Timer.After then
-			C_Timer.After(0, UpdateGameMenuLayout)
-			C_Timer.After(0.05, UpdateGameMenuLayout)
-			C_Timer.After(0.15, UpdateGameMenuLayout)
-		end
-	end
-
-	local function HookButtonLayout(button)
-		if button and not hookedButtons[button] then
-			button:HookScript("OnShow", ScheduleGameMenuLayout)
-			hookedButtons[button] = true
-		end
-	end
-
-	UpdateGameMenuLayout = function()
-		local feedbackButton = GetFeedbackButton()
-
-		if feedbackButton then
-			feedbackButton:SetScript("OnShow", nil)
-		end
-
-		HideAddonsButton()
-
-	local handledButtons = {}
-	local layoutTicker = CreateFrame("Frame")
-	layoutTicker:Hide()
-
-	local function GetFeedbackButton()
-		return _G.GameMenuButtonFeedback or _G.GameMenuButtonFeedbeck
-	end
-
-	local function GetBlizzardAddonsButton()
-		return _G.GameMenuButtonAddons or _G.GameMenuButtonAddOns
-	end
-
-	local function KillBlizzardAddonsButton()
-		local button = GetBlizzardAddonsButton()
-
-		if button then
-			button:SetScript("OnShow", nil)
-			button:SetScript("OnClick", nil)
-			button:ClearAllPoints()
-			button:SetAlpha(0)
-			button:EnableMouse(false)
-			button:Hide()
-
-			button.Show = function(self)
-				self:Hide()
-			end
-		end
-	end
-
-	local function SkinGameMenuButton(button)
-		if button and not handledButtons[button] then
-			S:HandleButton(button)
-			handledButtons[button] = true
-		end
+	if _G.GameMenuButtonFeedback then
+		_G.GameMenuButtonFeedback:SetScript("OnShow", nil)
 	end
 
 	local function UpdateGameMenuLayout()
-		local feedbackButton = GetFeedbackButton()
+		local height = MENU_TOP + MENU_BOTTOM
+		local lastButton, newGroup
 
-		if feedbackButton then
-			feedbackButton:SetScript("OnShow", nil)
-		end
-
-		KillBlizzardAddonsButton()
-
-		local menuButtons = {
-			_G.GameMenuButtonHelp,
-			feedbackButton,
-
-			_G.GameMenuButtonOptions,
-			_G.GameMenuButtonSoundOptions,
-			_G.GameMenuButtonUIOptions,
-			_G.GameMenuButtonKeybindings,
-			_G.GameMenuButtonMacros,
-			_G.ElvUI_AddonListButton,
-
-			_G.ElvUI_MenuButton,
-
-			_G.GameMenuButtonLogout,
-			_G.GameMenuButtonQuit,
-			_G.GameMenuButtonContinue,
-		}
-
-		local lastButton
-
-		for i = 1, #menuButtons do
-			local button = menuButtons[i]
+		for _, entry in ipairs(MENU_BUTTONS) do
+			local button = _G[entry[1]]
+			newGroup = newGroup or entry[2]
 
 			if button and button:IsShown() then
-				SkinGameMenuButton(button)
-
-				button:SetParent(GameMenuFrame)
-				button:ClearAllPoints()
-
-				if not lastButton then
-					button:Point("TOP", GameMenuFrame, "TOP", 0, -28)
-				else
-					local offsetY = -1
-
-					if lastButton == feedbackButton and button == _G.GameMenuButtonOptions then
-						offsetY = -16
-					end
-
-					if lastButton == _G.ElvUI_MenuButton and button == _G.GameMenuButtonLogout then
-						offsetY = -16
-					end
-
-					button:Point("TOP", lastButton, "BOTTOM", 0, offsetY)
+				if not handledButtons[button] then
+					S:HandleButton(button)
+					handledButtons[button] = true
 				end
 
-				lastButton = button
+				button:ClearAllPoints()
+				if lastButton then
+					local gap = newGroup and MENU_GROUP_GAP or MENU_GAP
+					button:Point("TOP", lastButton, "BOTTOM", 0, -gap)
+					height = height + gap
+				else
+					button:Point("TOP", GameMenuFrame, "TOP", 0, -MENU_TOP)
+				end
+
+				height = height + button:GetHeight()
+				lastButton, newGroup = button, nil
 			end
 		end
+
+		GameMenuFrame:Height(height)
 	end
 
-	local function ScheduleGameMenuLayout()
+	-- Кнопки ставят себе якоря в своих OnShow, уже после OnShow окна
+	local layoutTicker = CreateFrame("Frame", nil, GameMenuFrame)
+	layoutTicker:Hide()
+	layoutTicker:SetScript("OnUpdate", function(self)
+		self:Hide()
 		UpdateGameMenuLayout()
-
-		layoutTicker.elapsed = 0
-		layoutTicker.count = 0
-		layoutTicker:Show()
-	end
-
-	layoutTicker:SetScript("OnUpdate", function(self, elapsed)
-		self.elapsed = self.elapsed + elapsed
-
-		if self.elapsed < 0.05 then return end
-
-		self.elapsed = 0
-		self.count = self.count + 1
-
-		UpdateGameMenuLayout()
-
-		if self.count >= 6 then
-			self:Hide()
-		end
 	end)
 
-	ScheduleGameMenuLayout()
-
-	GameMenuFrame:HookScript("OnShow", ScheduleGameMenuLayout)
-
-	if type(_G.GameMenuFrame_Update) == "function" then
-		hooksecurefunc("GameMenuFrame_Update", ScheduleGameMenuLayout)
-	end
-	end
-
-	ScheduleGameMenuLayout()
-
-	GameMenuFrame:HookScript("OnShow", ScheduleGameMenuLayout)
-
-	if type(_G.GameMenuFrame_Update) == "function" then
-		hooksecurefunc("GameMenuFrame_Update", ScheduleGameMenuLayout)
-	end
+	GameMenuFrame:HookScript("OnShow", function()
+		UpdateGameMenuLayout()
+		layoutTicker:Show()
+	end)
+	UpdateGameMenuLayout()
 
 	-- Static Popups
 	for i = 1, 4 do
