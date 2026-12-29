@@ -197,6 +197,23 @@ G.unitframe = {
 			friendlySpells = {},
 			resSpells = {},
 			petSpells = {},
+		},
+		MONK = {
+			enemySpells = {
+				[115078] = true, -- Paralysis (20 yards)
+			},
+			longEnemySpells = {
+				[117952] = true, -- Crackling Jade Lightning (30 yards)
+				[115546] = true, -- Provoke (30 yards)
+			},
+			friendlySpells = {
+				[115450] = true, -- Detox (40 yards)
+				[115175] = true, -- Soothing Mist (40 yards)
+			},
+			resSpells = {
+				[115178] = true, -- Resuscitate (40 yards)
+			},
+			petSpells = {},
 		}
 	}
 }

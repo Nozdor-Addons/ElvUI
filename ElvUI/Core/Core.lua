@@ -100,7 +100,8 @@ E.HealingClasses = {
 	PALADIN = 1,
 	SHAMAN = 3,
 	DRUID = 3,
-	PRIEST = {1, 2}
+	PRIEST = {1, 2},
+	MONK = 2
 }
 
 E.ClassRole = {
@@ -144,6 +145,12 @@ E.ClassRole = {
 		[1] = "Melee",
 		[2] = "Tank",
 		[3] = "Caster"
+	},
+	MONK = {
+		[0] = "Melee",
+		[1] = "Tank",
+		[2] = "Caster",
+		[3] = "Melee"
 	}
 }
 
@@ -152,7 +159,8 @@ E.DispelClasses = {
 	SHAMAN = {Poison = true, Disease = true, Curse = false},
 	PALADIN = {Poison = true, Magic = true, Disease = true},
 	MAGE = {Curse = true},
-	DRUID = {Curse = true, Poison = true}
+	DRUID = {Curse = true, Poison = true},
+	MONK = {Magic = true, Poison = true, Disease = true}
 }
 
 local colorizedName

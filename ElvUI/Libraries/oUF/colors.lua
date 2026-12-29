@@ -34,9 +34,12 @@ local function customClassColors()
 			for classToken, color in next, CUSTOM_CLASS_COLORS do
 				colors.class[classToken] = {color.r, color.g, color.b}
 			end
-			-- NOZDOR: CUSTOM_CLASS_COLORS может не знать охотника на демонов
+			-- NOZDOR: CUSTOM_CLASS_COLORS может не знать охотника на демонов и монаха
 			if(not colors.class.DEMONHUNTER) then
 				colors.class.DEMONHUNTER = {0.64, 0.19, 0.79}
+			end
+			if(not colors.class.MONK) then
+				colors.class.MONK = {0, 1, 0.59}
 			end
 
 			for _, obj in next, oUF.objects do
@@ -57,6 +60,9 @@ if(not customClassColors()) then
 	end
 	if(not colors.class.DEMONHUNTER) then
 		colors.class.DEMONHUNTER = {0.64, 0.19, 0.79}
+	end
+	if(not colors.class.MONK) then
+		colors.class.MONK = {0, 1, 0.59}
 	end
 
 	local eventHandler = CreateFrame('Frame')

@@ -588,6 +588,10 @@ G.unitframe.buffwatch = {
 		[371125] = ClassBuff(371125, "TOPRIGHT", {0.64, 0.19, 0.79}),		-- Soul Pact
 		[371750] = ClassBuff(371750, "TOPLEFT", {0.4, 0.2, 0.8}),			-- Void Pact
 	},
+	MONK = {
+		[115151] = ClassBuff(115151, "TOPRIGHT", {0, 1, 0.59}),		-- Renewing Mist
+		[124682] = ClassBuff(124682, "TOPLEFT", {0.3, 0.8, 0.6}),		-- Enveloping Mist
+	},
 	PET = {
 		[1539] = ClassBuff(1539, "TOPLEFT", {0.81, 0.85, 0.1}, true),		-- Feed Pet
 		[48990] = ClassBuff(48990, "TOPRIGHT", {0.2, 0.8, 0.2}, true)		-- Mend Pet

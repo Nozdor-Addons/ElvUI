@@ -53,6 +53,7 @@ local EnglishClassName = {
 	["WARLOCK"] = "Warlock",
 	["WARRIOR"] = "Warrior",
 	["DEMONHUNTER"] = "Demon Hunter",
+	["MONK"] = "Monk",
 }
 
 local EnglishSpecName = {
@@ -111,6 +112,11 @@ local EnglishSpecName = {
 		"Havoc",
 		"Vengeance",
 		"Devourer"
+	},
+	MONK = {
+		"Brewmaster",
+		"Mistweaver",
+		"Windwalker"
 	}
 }
 
