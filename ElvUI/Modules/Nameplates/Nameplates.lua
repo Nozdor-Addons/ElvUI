@@ -12,7 +12,7 @@ local _G = _G
 local pcall = pcall
 local type = type
 local select, unpack, pairs, next, tonumber = select, unpack, pairs, next, tonumber
-local floor, random = math.floor, math.random
+local random = math.random
 local format, gsub, match, split = string.format, string.gsub, string.match, string.split
 local twipe = table.wipe
 --WoW API / Variables
@@ -249,9 +249,16 @@ function NP:GetUnitClassByGUID(frame, guid)
 	end
 end
 
-local grenColorToClass = {}
+-- Класс вражеского игрока узнаём по цвету полосы здоровья. Ключ — все три
+-- компоненты: по одной зелёной жрец (1, 1, 1) и монах (0, 1, 0.59) совпадали,
+-- и жрецы подсвечивались как монахи.
+local function ColorKey(r, g, b)
+	return format("%.2f,%.2f,%.2f", r, g, b)
+end
+
+local colorToClass = {}
 for class, color in pairs(RAID_CLASS_COLORS) do
-	grenColorToClass[color.g] = class
+	colorToClass[ColorKey(color.r, color.g, color.b)] = class
 end
 
 function NP:UnitClass(frame, unitType)
@@ -271,8 +278,7 @@ function NP:UnitClass(frame, unitType)
 			return NP:GetUnitClassByGUID(frame, frame.guid)
 		-- end
 	elseif unitType == "ENEMY_PLAYER" then
-		local _, g = frame.oldHealthBar:GetStatusBarColor()
-		return grenColorToClass[floor(g*100 + 0.5) / 100]
+		return colorToClass[ColorKey(frame.oldHealthBar:GetStatusBarColor())]
 	end
 end
 
