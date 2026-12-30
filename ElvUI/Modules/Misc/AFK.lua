@@ -59,6 +59,7 @@ local classIcons = {
 	["PALADIN"] = "Interface\\AddOns\\ElvUI\\Media\\Textures\\flat_paladin.blp",
 	["DEATHKNIGHT"] = "Interface\\AddOns\\ElvUI\\Media\\Textures\\flat_dk.blp",
 	["DEMONHUNTER"] = "Interface\\AddOns\\ElvUI\\Media\\Textures\\flat_dh.blp",
+	["MONK"] = "Interface\\AddOns\\ElvUI\\Media\\Textures\\flat_monk.blp",
 	-- ["SHAMAN"] = "",
 }
 
