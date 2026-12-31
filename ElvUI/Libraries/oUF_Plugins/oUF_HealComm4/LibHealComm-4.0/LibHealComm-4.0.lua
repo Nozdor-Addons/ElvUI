@@ -1,5 +1,5 @@
 local major = "LibHealComm-4.0"
-local minor = 67
+local minor = 68
 assert(LibStub, string.format("%s requires LibStub.", major))
 
 local HealComm = LibStub:NewLibrary(major, minor)
@@ -102,7 +102,7 @@ local activeHots, activePets = HealComm.activeHots, HealComm.activePets
 
 -- Figure out what they are now since a few things change based off of this
 local playerClass = select(2, UnitClass("player"))
-local isHealerClass = playerClass == "DRUID" or playerClass == "PRIEST" or playerClass == "SHAMAN" or playerClass == "PALADIN"
+local isHealerClass = playerClass == "DRUID" or playerClass == "PRIEST" or playerClass == "SHAMAN" or playerClass == "PALADIN" or playerClass == "MONK"
 
 -- Stolen from Threat-2.0, compresses GUIDs from 18 characters to around 8 - 9, 50%/55% savings
 -- 44 = , / 58 = : / 255 = \255 / 0 = line break / 64 = @ / 254 = FE, used for escape code so has to be escaped
@@ -1477,6 +1477,80 @@ if( playerClass == "SHAMAN" ) then
 
 			-- Apply the final modifier of any MS or self heal increasing effects
 			return DIRECT_HEALS, ceil(healAmount)
+		end
+	end
+end
+
+-- MONKS (NOZDOR)
+-- Числа — из генератора DBC монаха (Core tools/monk-class) и spell_bonus_data:
+-- база растёт линейно от 1 на 1-м уровне до значения на 80-м. «Оживить» за
+-- энергию (116670) идёт от силы атаки, его копия Ткача за ману (116694, то же
+-- имя) — от силы заклинаний; копию узнаём по мане как ресурсу.
+if( playerClass == "MONK" ) then
+	LoadClassData = function()
+		local function levelBase(at80)
+			return 1 + (at80 - 1) * (min(playerLevel, 80) - 1) / 79
+		end
+
+		local Vivify = GetSpellInfo(116670)
+		local SoothingMist = GetSpellInfo(115175)
+		local EnvelopingMist = GetSpellInfo(124682)
+		local RenewingMist = GetSpellInfo(115151)
+
+		-- levels/averages нужны только как признак «лечение известно» (averageHeal),
+		-- сумму считает CalculateHealing
+		if( Vivify ) then
+			spellData[Vivify] = {levels = {1}, averages = {1}}
+		end
+		if( SoothingMist ) then
+			spellData[SoothingMist] = {levels = {1}, averages = {1}, ticks = 8}
+		end
+		if( EnvelopingMist ) then
+			hotData[EnvelopingMist] = {interval = 1, ticks = 6, coeff = 0.18, at80 = 450}
+		end
+		if( RenewingMist ) then
+			hotData[RenewingMist] = {interval = 2, ticks = 9, coeff = 0.0556, at80 = 300}
+		end
+
+		local function finalAmount(amount, healModifier)
+			return healModifier * HealComm.zoneHealModifier * amount
+		end
+
+		AuraHandler = function(unit, guid) end
+		ResetChargeData = function(guid) end
+
+		GetHealTargets = function(bitType, guid, healAmount, spellName, hasVariableTicks)
+			if( hasVariableTicks ) then
+				healAmount = tconcat(healAmount, "@")
+			end
+			return compressGUID[guid], healAmount
+		end
+
+		CalculateHotHealing = function(guid, spellID)
+			local spellName = GetSpellInfo(spellID)
+			local data = spellName and hotData[spellName]
+			if( not data ) then return end
+
+			local perTick = levelBase(data.at80) + GetSpellBonusHealing() * data.coeff
+			return HOT_HEALS, floor(finalAmount(perTick, playerHealModifier)), data.ticks, data.interval
+		end
+
+		CalculateHealing = function(guid, spellName, spellRank)
+			local amount, healModifier = 0, playerHealModifier
+
+			if( spellName == SoothingMist ) then
+				local perTick = levelBase(300) + GetSpellBonusHealing() * 0.15
+				return CHANNEL_HEALS, ceil(finalAmount(perTick, healModifier)), spellData[spellName].ticks, spellData[spellName].ticks
+			elseif( spellName == Vivify ) then
+				if( UnitPowerType("player") == 0 ) then
+					amount = levelBase(2050) + GetSpellBonusHealing() * 0.60
+				else
+					local apBase, apPos, apNeg = UnitAttackPower("player")
+					amount = (1 + 18.75 * (playerLevel - 1)) + (apBase + apPos + apNeg) * 0.25
+				end
+			end
+
+			return DIRECT_HEALS, ceil(finalAmount(amount, healModifier))
 		end
 	end
 end
