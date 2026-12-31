@@ -258,7 +258,7 @@ do
 		[198589] = 2, -- Blur
 	})
 	AddSpells(G.unitframe.aurafilters.PlayerBuffs, {
-		[191427] = 0, -- Metamorphosis
+		[371099] = 0, -- Metamorphosis
 		[196718] = 0, -- Darkness
 		[198589] = 0, -- Blur
 		[371710] = 0, -- Void Metamorphosis
